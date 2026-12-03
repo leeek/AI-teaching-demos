@@ -15,6 +15,7 @@ This repository is a shared collection of interactive teaching demos built with 
 - [Silicon Subject Lab](./demos/silicon-subject-lab/silicon-subject-lab.html) - build and interview synthetic consumers one at a time without mean regression (Strategic Brand Management).
 - [Brand Positioning Analysis](./demos/brand-positioning-analysis/brand-positioning-analysis.html) - compare brand identity with brand image against an intended positioning (Strategic Brand Management).
 - [Customer Lifetime Value Tools](./demos/customer-lifetime-value-tools/) - cash-flow timing, survivor tables, BG parameters and the coin shake-out (MKT 626).
+- [Synthetic Survey Studio](https://synthetic-survey-studio.streamlit.app) - design and analyze a survey with AI-simulated respondents (MKT 618). Sign-in is limited to approved students and staff. [Demo notes](./demos/synthetic-survey-studio/README.md)
 
 ## Getting Started
 
