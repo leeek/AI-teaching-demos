@@ -529,16 +529,16 @@ function renderInterview(){
     const probeBlock = rec.probeOpen ? `
       <div style="margin-top:8px;padding-left:12px;border-left:3px solid var(--maize)">
         <b style="font-size:.8rem">Follow-up probe</b>
-        <div class="prompt" style="margin-top:4px">${esc(probePrompt(s,rec))}</div>
+        <div class="prompt" id="probePrompt_${esc(String(q.id))}" style="margin-top:4px">${esc(probePrompt(s,rec))}</div>
         <label>Paste the follow-up answer</label>
-        <textarea oninput="setProbe('${s.id}','${q.id}',this.value)" onchange="setProbe('${s.id}','${q.id}',this.value,true)" placeholder="Paste ChatGPT's follow-up answer...">${esc(rec.probeRaw||"")}</textarea>
-      </div>` : (rec.parsed?.answer ? `<button class="btn sec sm" style="margin-left:6px" onclick="openProbe('${s.id}','${q.id}')">Probe deeper</button>` : "");
+        <textarea oninput="setProbe('${s.id}','${q.id}',this.value)" placeholder="Paste ChatGPT's follow-up answer...">${esc(rec.probeRaw||"")}</textarea>
+      </div>` : `<button class="btn sec sm" id="probeButton_${esc(String(q.id))}" style="margin-left:6px" onclick="openProbe('${s.id}','${q.id}')"${rec.parsed?.answer?"":" hidden"}>Probe deeper</button>`;
     return `<div class="qacard">
       <b>Q${i+1}. ${esc(fillBrand(q.text))}</b>
       <div class="prompt" style="margin-top:6px">${esc(questionPrompt(s,q))}</div>
       <button class="btn sm" onclick="copyQ('${s.id}','${q.id}')">Copy prompt</button>
       <label style="margin-top:6px">Paste answer (ANSWER: / RATING: / WORDS:)</label>
-      <textarea oninput="setAnswer('${s.id}','${q.id}','${q.type}',this.value)" onchange="setAnswer('${s.id}','${q.id}','${q.type}',this.value,true)" placeholder="Paste ChatGPT's answer block...">${esc(rec.answerRaw||"")}</textarea>
+      <textarea oninput="setAnswer('${s.id}','${q.id}','${q.type}',this.value)" placeholder="Paste ChatGPT's answer block...">${esc(rec.answerRaw||"")}</textarea>
       <div id="pv_${q.id}">${rec.parsed?parsedView(rec.parsed):""}</div>
       ${probeBlock}
     </div>`;
@@ -567,19 +567,21 @@ function parseAnswer(raw,type){
   if(type==="association" && (!out.words||!out.words.length)) out.error="This question type needs a WORDS: list. Re-copy the prompt and ask again, or fix the paste by hand.";
   return out;
 }
-function setAnswer(sid,qid,type,v,rerender){
+function setAnswer(sid,qid,type,v){
   const s=P.subjects.find(x=>x.id===sid); let rec=s.interview.find(r=>r.qid===qid);
   if(!rec){ rec={qid,question:P.instruments.find(q=>q.id===qid).text,instrument:type}; s.interview.push(rec); }
   rec.answerRaw=v; rec.parsed=parseAnswer(v,type); save();
-  // re-rendering on every keystroke steals focus from the textarea, so only
-  // re-render on change/blur (rerender===true) and just update the parsed line live
-  if(rerender===true){ renderInterview(); return; }
-  const pv=$("pv_"+qid); if(pv) pv.innerHTML=rec.parsed?parsedView(rec.parsed):"";
+  // Keep the textarea and adjacent buttons in place while the answer changes.
+  const preview=$("pv_"+qid);
+  if(preview) preview.innerHTML=rec.parsed?parsedView(rec.parsed):"";
+  const probeButton=$("probeButton_"+qid);
+  if(probeButton) probeButton.hidden=!rec.parsed?.answer;
+  const prompt=$("probePrompt_"+qid);
+  if(prompt) prompt.textContent=probePrompt(s,rec);
 }
-function setProbe(sid,qid,v,rerender){
+function setProbe(sid,qid,v){
   const s=P.subjects.find(x=>x.id===sid); const rec=s.interview.find(r=>r.qid===qid); if(!rec) return;
   rec.probeRaw=v; rec.probeParsed=parseAnswer(v,"open"); save();
-  if(rerender===true) renderInterview();
 }
 function probePrompt(s,rec){ return roleBlock(s)+fill(CC.prompts.probe,{prior:(rec.parsed?.answer||"").slice(0,300)}); }
 function openProbe(sid,qid){

@@ -447,13 +447,8 @@
       $('#answer-toggle').textContent = 'Check your thinking';
     }
 
-    function timelineSvg(s) {
+    function timelineSvg(s, maxT) {
       const W = 1000, left = 165, right = 36;
-      // The axis stays fixed while you redraw, so a short draw visibly looks short and a
-       // long one looks long. It is sized to about twice the expected lifetime, which
-       // covers roughly 85% of draws; it was previously hardcoded to 12 months, which
-       // left most of the canvas empty whenever churn was high and lifetimes were short.
-      const maxT = Math.max(4, Math.ceil(Math.max(s.lifetime + 1, 1.4 * s.inputs.expectedLifetime)));
       const x = t => left + t / maxT * (W - left - right);
       const bases = { subscription: 125, transactional: 265 };
       const maxRaw = Math.max(s.inputs.monthlyContribution, s.inputs.contributionPerOrder, 1);
@@ -492,7 +487,7 @@
         fragments.push(`<line x1="${x(s.lifetime)}" y1="${base-72}" x2="${x(s.lifetime)}" y2="${base+10}" stroke="${markColor}" stroke-dasharray="3 4"/>${endCaption}`);
       }
       if (state.step >= 4) fragments.push(`<line class="today-line" x1="${x(state.today)}" y1="34" x2="${x(state.today)}" y2="286"/><text x="${x(state.today)+7}" y="48" fill="#9A3324" font-size="12" font-weight="800">TODAY</text>`);
-      return { html: fragments.join(''), maxT };
+      return fragments.join('');
     }
 
     function cumulativeSvg(s, maxT) {
@@ -570,23 +565,24 @@
       $$('[data-output]').forEach(out => { const key=out.dataset.output; out.textContent=fmt[key](m[key]); });
       state.scenario = TimelineMath.makeScenario(m, state.seed);
       const s = state.scenario;
-      const chart = timelineSvg(s);
-      $('#timeline').innerHTML = chart.html;
+      // Both charts and the Today control use the same time scale and cutoff.
+      const maxT = Math.max(4, Math.ceil(Math.max(s.lifetime + 1, 1.4 * m.expectedLifetime)));
+      if (!state.todayTouched) state.today = Math.max(0.5, Math.round(s.lifetime * 0.6 * 10) / 10);
+      state.today = Math.min(state.today, maxT);
+      $('#timeline').innerHTML = timelineSvg(s, maxT);
       renderMetrics(m);
       renderQuestion(m);
       renderTable(s);
       $$('[data-min-step]').forEach(el => el.hidden = state.step < Number(el.dataset.minStep));
       $('#cumulative-card').hidden = state.step < 3;
-      if (state.step >= 3) $('#cumulative').innerHTML = cumulativeSvg(s, chart.maxT);
+      if (state.step >= 3) $('#cumulative').innerHTML = cumulativeSvg(s, maxT);
       const showToday = state.step >= 4;
       $('#today-control').hidden = !showToday;
       // The per-lane panel is visible from step 1 now, so the shared expectation can be
       // checked against the draw from the moment the claim is made.
       $('#sub-split').hidden = false;
       $('#txn-split').hidden = false;
-      $('#today').max = chart.maxT;
-      if (!state.todayTouched) state.today = Math.max(0.5, Math.round(s.lifetime * 0.6 * 10) / 10);
-      state.today = Math.min(state.today, chart.maxT);
+      $('#today').max = maxT;
       $('#today').value = state.today;
       $('#today-output').textContent = `Month ${state.today.toFixed(1)}`;
       $('#sub-split .split-values').innerHTML = splitValues(s.subscription, m);
